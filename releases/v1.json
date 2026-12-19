@@ -1,0 +1,8 @@
+{
+ "tag": "v1",
+ "snapshot_id": "800ea9c58e0a4852",
+ "content_sha256": "ce575b9c7f89e3550baa80012a995b571bd6cb4488ddf51b96d75c2c9e5492ad",
+ "policy_sha256": "9e3759b3248a204d518c92e364f012bfa78f21ec57b8b67c4e728bf5ab8430ff",
+ "policy_version": 2,
+ "released_at_unix": 1797672460
+}

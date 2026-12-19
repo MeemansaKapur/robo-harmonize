@@ -1,7 +1,7 @@
 # Release policy: a snapshot can be BUILT with failing metrics, but not RELEASED.
 # Thresholds apply per dataset. `null` = report only (we cannot require what sources do not provide).
 # Any change to this file is recorded in releases/CHANGELOG.md by the gate.
-version: 1
+version: 2
 defaults:
   admit_rate:             {min: 0.50}   # at least half of what we ingest must be usable
   task_coverage:          {min: 0.95}   # admitted episodes with task text
@@ -14,4 +14,12 @@ defaults:
   stats_drift:            {max: 0.05}   # in units of channel std (full datasets)
   stats_containment_ok:   {equals: true}
   video_alignment_rate:   {min: 0.99}
-overrides: {}
+overrides:
+  # v2 (2026-12-19). droid_100 quarantines 54/100 episodes for missing language labels
+  # (V-META-04, language: required). This is a known upstream defect (HF discussion
+  # lerobot/droid_100#2: 25 labels dropped in the port and recoverable from KarlP/droid,
+  # 19 failure episodes, 10 unannotated). The quarantined episodes are kept with reasons and
+  # can be re-admitted once labels are restored. We release the 46 clean episodes rather than
+  # lowering the language requirement or dropping DROID.
+  droid_100:
+    admit_rate: {min: 0.40}
