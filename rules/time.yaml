@@ -1,0 +1,10 @@
+family: time
+version: 1
+rules:
+  V-TIME-01: {}
+  V-TIME-02: {gap_factor: 1.5}
+  V-TIME-03: {}                 # tolerance comes from the registry (control.rate_tolerance_pct)
+  V-TIME-04: {max_cv: 0.1}
+  V-TIME-05: {frame_tolerance: 1}
+  V-TIME-06: {max_identical_run: 3}
+  V-TIME-07: {rel_tol: 0.001}

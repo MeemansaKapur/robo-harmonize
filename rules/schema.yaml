@@ -1,0 +1,7 @@
+family: schema
+version: 1
+rules:
+  V-SCHEMA-01: {}
+  V-SCHEMA-02: {}
+  V-SCHEMA-03: {}
+  V-SCHEMA-04: {min_run_frames: 10, min_run_fraction: 0.25}

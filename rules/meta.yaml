@@ -1,0 +1,12 @@
+family: meta
+version: 1
+rules:
+  V-META-01: {}
+  V-META-02: {tolerance_pct: 5.0}
+  V-META-03: {}
+  V-META-04: {}
+  V-META-05: {}
+  V-META-06: {max_drift_std: 0.05}
+  V-META-07: {failure_reward_at_most: 0.0}
+  V-META-08: {}
+  V-META-09: {min_episodes: 20}

@@ -1,0 +1,7 @@
+family: units
+version: 1
+rules:
+  V-UNIT-01: {margin_frac: 0.02}
+  V-UNIT-02: {range_factor: 1.1, speed_ratio: 3.0}
+  V-UNIT-03: {k: 3.0}
+  V-UNIT-04: {range_tol: 0.05}

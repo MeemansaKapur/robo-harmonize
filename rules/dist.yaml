@@ -1,0 +1,6 @@
+family: dist
+version: 1
+rules:
+  V-DIST-01: {low: 0.2, high: 5.0}
+  V-DIST-02: {}
+  V-DIST-03: {max_rms_std: 0.02}
