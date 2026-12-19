@@ -1,12 +1,14 @@
-.venv/
-__pycache__/
+# raw downloads, stage caches and built snapshots are reproducible from configs/ + sources.lock.yaml
 *.pyc
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
+.DS_Store
 .hypothesis/
 .import_linter_cache/
-# raw downloads, stage caches and built snapshots are reproducible from configs/ + sources.lock.yaml
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.venv/
+__pycache__/
+data
 data/
+snapshots
 snapshots/
-.DS_Store

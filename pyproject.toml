@@ -16,6 +16,7 @@ dependencies = [
     "typer>=0.12",
     "huggingface_hub>=0.24",
     "av>=12",
+    "matplotlib>=3.11.2",
 ]
 
 [project.scripts]

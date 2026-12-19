@@ -1,0 +1,17 @@
+# Release policy: a snapshot can be BUILT with failing metrics, but not RELEASED.
+# Thresholds apply per dataset. `null` = report only (we cannot require what sources do not provide).
+# Any change to this file is recorded in releases/CHANGELOG.md by the gate.
+version: 1
+defaults:
+  admit_rate:             {min: 0.50}   # at least half of what we ingest must be usable
+  task_coverage:          {min: 0.95}   # admitted episodes with task text
+  success_label_coverage: {min: null}   # report only: three of four sources have no success flag
+  limit_violation_rate:   {max: 0.0}    # admitted frames outside datasheet limits
+  action_state_r2:        {min: 0.50}   # median V-FRAME-01 R^2 over admitted episodes
+  lookahead_match_rate:   {min: 0.90}   # admitted episodes whose best lookahead matches the registry
+  rate_error_pct:         {max: 5.0}
+  timing_jitter_cv:       {max: 0.10}
+  stats_drift:            {max: 0.05}   # in units of channel std (full datasets)
+  stats_containment_ok:   {equals: true}
+  video_alignment_rate:   {min: 0.99}
+overrides: {}
