@@ -1,0 +1,25 @@
+{
+ "recall":{
+  "rad_to_deg":1.0,
+  "teleport":1.0,
+  "gripper_inverted":1.0,
+  "timestamp_swap":1.0,
+  "drop_frames":1.0,
+  "wrong_fps":1.0,
+  "logging_stall":1.0,
+  "action_sign_flip":0.995,
+  "action_axis_swap":0.99,
+  "action_shift":0.9949238579,
+  "nan_burst":1.0,
+  "freeze_channel":1.0,
+  "truncate":0.960199005,
+  "quat_order_swap":1.0,
+  "quat_glitch":0.9833333333,
+  "quat_denorm":1.0,
+  "ee_frame_rotation":0.9,
+  "stale_stats":1.0,
+  "near_duplicate":1.0
+ },
+ "negative_control_fp_rate":0.0013774105,
+ "n_clean_episodes":202
+}

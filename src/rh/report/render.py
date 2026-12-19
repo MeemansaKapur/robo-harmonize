@@ -205,8 +205,30 @@ def md_to_html(md: str, title: str) -> str:
             f"<style>{css}</style></head><body>{''.join(out)}</body></html>")
 
 
+def rules_catalog(snap: Path) -> str:
+    cat = json.loads((snap / "rules_catalog.json").read_text())
+    thr: dict[str, Any] = {}
+    for p in sorted((snap / "rules").glob("*.yaml")):
+        thr.update((yaml.safe_load(p.read_text()) or {}).get("rules") or {})
+    L = ["# Rule catalogue", "", f"Generated from snapshot `{snap.name}` (`rules_catalog.json` + `rules/*.yaml`). "
+         "ERROR quarantines the episode; WARN admits it with a flag; INFO is statistics only. "
+         "Some rules escalate (WARN -> ERROR) when two independent signals agree or the dataset "
+         "declares a requirement; the doc says when.", ""]
+    for fam in ("schema", "meta", "time", "units", "rotations", "frames", "dist"):
+        L += [f"## {fam}", "", "| rule | severity | scope | v | rule and thresholds |", "|---|---|---|---|---|"]
+        for rid, spec in cat.items():
+            if spec["family"] != fam:
+                continue
+            t = {k: v for k, v in (thr.get(rid) or {}).items()}
+            ts = f" Thresholds: `{json.dumps(t)}`." if t else ""
+            L.append(f"| {rid} | {spec['severity']} | {spec['scope']} | {spec['version']} | {spec['doc']}{ts} |")
+        L.append("")
+    return "\n".join(L)
+
+
 def render(snap: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
+    (out / "rules.md").write_text(rules_catalog(snap))
     md = snapshot_report(snap)
     (out / "report.md").write_text(md)
     (out / "report.html").write_text(md_to_html(md, f"robo-harmonize {snap.name}"))
