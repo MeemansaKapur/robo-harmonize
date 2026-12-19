@@ -1,0 +1,23 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --locked
+      - name: ruff
+        run: uv run ruff check src tests scripts
+      - name: mypy --strict (core modules)
+        run: uv run mypy --strict src/rh/registry.py src/rh/hashing.py src/rh/quat.py src/rh/config.py src/rh/canonical/schema.py src/rh/validators/base.py
+      - name: import contracts (gate independence)
+        run: uv run lint-imports
+      - name: tests (offline, fixtures only)
+        run: uv run pytest -q

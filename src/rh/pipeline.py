@@ -22,7 +22,7 @@ from rh.adapters import lerobot
 from rh.adapters.base import AdaptedDataset
 from rh.config import BuildConfig, DatasetConfig, load_build_config, load_lock
 from rh.fetch import source_root, verify_source
-from rh.hashing import code_hash, sha256_file, sha256_json
+from rh.hashing import code_hash, sha256_json
 from rh.registry import Registry, load_registry
 from rh.validators import RuleConfig
 from rh.validators.base import Verdict, run_dataset_rules, run_episode_rules
@@ -56,9 +56,14 @@ def snapshot_inputs(cfg: BuildConfig, cfg_path: Path, registry: Registry, rules:
                     root: Path) -> dict[str, Any]:
     lock = load_lock(cfg.lock_file)
     used = sorted({d.embodiment for d in cfg.datasets})
+    # Identity is content, not location: paths (and config comments) are excluded; what they
+    # point at is captured by the lock, registry and rule hashes below.
+    locations = {"data_dir", "snapshots_dir", "registry_dir", "rules_dir", "lock_file", "policy_file"}
+    build_config = cfg.model_dump(exclude=locations)
+    for d in build_config["datasets"]:
+        d.pop("local_root", None)
     return {
-        "build_config": cfg.model_dump(),
-        "build_config_sha256": sha256_file(cfg_path),
+        "build_config": build_config,
         "sources": {d.dataset_id: lock[d.dataset_id].model_dump() for d in cfg.datasets},
         "registry": {e: {"version": registry[e].version, "sha256": registry.file_hashes[f"{e}.yaml"]} for e in used},
         "rules": {"versions": rules.versions, "sha256": rules.file_hashes},

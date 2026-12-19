@@ -68,7 +68,7 @@ def video_alignment(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
     probed_any = False
     for v in ep.videos:
         key = v["camera_key"]
-        if not v.get("present", True):
+        if v.get("present") is False:
             if key in required:
                 problems.append(f"{key}: file missing")
             measured[key] = {"present": False}

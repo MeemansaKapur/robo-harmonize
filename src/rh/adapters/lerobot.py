@@ -92,7 +92,9 @@ def adapt(ds: DatasetConfig, root: Path, lock: LockedSource, emb: Embodiment) ->
                     "episode_uid": f"{ds.dataset_id}:{int(r['episode_index'])}", "camera_key": k, "source_path": path,
                     "from_timestamp_s": float(r[f"videos/{k}/from_timestamp"]),
                     "to_timestamp_s": float(r[f"videos/{k}/to_timestamp"]),
-                    "present": path in locked_paths, "probed": path in locked_paths and ds.video_probe == "all",
+                    # tri-state: None = not checked (video_probe: none), never "absent" by assumption
+                    "present": (path in locked_paths) if ds.video_probe == "all" else None,
+                    "probed": path in locked_paths and ds.video_probe == "all",
                 })
     else:
         eps = [json.loads(x) for x in (root / "meta/episodes.jsonl").read_text().splitlines() if x]
@@ -110,7 +112,7 @@ def adapt(ds: DatasetConfig, root: Path, lock: LockedSource, emb: Embodiment) ->
                 vrows.append({
                     "episode_uid": f"{ds.dataset_id}:{e}", "camera_key": k, "source_path": path,
                     "from_timestamp_s": 0.0, "to_timestamp_s": claimed[e] / fps,
-                    "present": path in locked_paths and path not in missing,
+                    "present": (path in locked_paths and path not in missing) if ds.video_probe == "all" else None,
                     "probed": path in locked_paths and ds.video_probe == "all",
                 })
 

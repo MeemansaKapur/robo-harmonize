@@ -182,9 +182,10 @@ def _changelog(snap: Path, record: dict[str, Any], prev: dict[str, Any] | None, 
                snapshots_dir: Path, releases: Path) -> str:
     m = json.loads((snap / "metrics.json").read_text())
     man = json.loads((snap / "manifest.json").read_text())
+    regs = ", ".join(f"{k} v{v['version']}" for k, v in man["inputs"]["registry"].items())
     lines = [f"## {record['tag']} -> snapshot `{record['snapshot_id']}`", "",
              f"Released {time.strftime('%Y-%m-%d', time.gmtime(record['released_at_unix']))}. "
-             f"Registry: {', '.join(f'{k} v{v['version']}' for k, v in man['inputs']['registry'].items())}. "
+             f"Registry: {regs}. "
              f"Policy v{record['policy_version']} (`{record['policy_sha256'][:12]}`).", ""]
     lines += ["| dataset | ingested | admitted | quarantined |", "|---|---|---|---|"]
     for d, cnt in man["counts"].items():
@@ -283,7 +284,7 @@ def _finish(c: Checks, snap: Path, tag: str, sid: str, policy_path: Path, releas
     policy = yaml.safe_load(policy_text)
     reports = releases / "gate_reports"
     reports.mkdir(exist_ok=True)
-    (reports / f"{tag}-{sid}.json").write_text(json.dumps(
+    (reports / f"{tag}-{sid}-policy-{sha256_file(policy_path)[:8]}.json").write_text(json.dumps(
         {"tag": tag, "snapshot_id": sid, "released": released, "policy_sha256": sha256_file(policy_path),
          "checks": c.items}, indent=1))
     if not released:

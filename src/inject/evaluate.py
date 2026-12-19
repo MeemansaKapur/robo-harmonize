@@ -134,14 +134,14 @@ def _dataset_trials(clean: dict[str, Any], rules: RuleConfig) -> list[dict[str, 
                 dup = benign_noise(y, sev, rng)
                 assert dup is not None
                 dup.uid, dup.episode = v.uid, dict(v.episode)
-                base = {x.rule_id for x in run_episode_rules(v, rules, {"V-DIST-03"}) if not x.passed}
+                before = {x.rule_id for x in run_episode_rules(v, rules, {"V-DIST-03"}) if not x.passed}
                 fired = {x.rule_id for x in run_episode_rules(dup, rules, {"V-DIST-03"}) if not x.passed}
-                ev = not base
+                ev = not before
                 rows.append({"dataset_id": ds_id, "embodiment_id": emb.id, "episode_uid": v.uid, "split": split_of(v.uid),
                              "corruption": "near_duplicate", "severity": str(sev), "is_default": sev == 0.01,
                              "negative_control": False, "expected": "V-DIST-03", "evaluable": ev,
-                             "detected": bool(fired) if ev else None, "new_rules": ",".join(sorted(fired - base)),
-                             "any_new": bool(fired - base), "quarantined": False})
+                             "detected": bool(fired) if ev else None, "new_rules": ",".join(sorted(fired - before)),
+                             "any_new": bool(fired - before), "quarantined": False})
     return rows
 
 

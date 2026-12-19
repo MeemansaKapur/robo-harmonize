@@ -1,0 +1,16 @@
+# External ground truth, transcribed from a public report. Used only to SCORE the pipeline's
+# own findings; never read by the build or the validators.
+source: https://huggingface.co/datasets/lerobot/droid_100/discussions/2
+title: "droid_100: 25 episodes missing recoverable language labels, 32 truncated to 1 of 3 available annotations, 19 unmarked failures"
+retrieved: 2026-12-19
+method_of_reporter: "joined each port episode to raw DROID paths ({success,failure}/...) and to KarlP/droid language annotations; watched the videos"
+claims:
+  dropped_labels:            # blank in the port although annotations exist upstream (all from /success/)
+    count: 25
+    episodes: [7, 8, 14, 15, 16, 17, 31, 32, 36, 37, 38, 42, 43, 45, 46, 51, 58, 63, 64, 72, 78, 88, 94, 95, 99]
+  unmarked_failures:         # from /failure/ paths, shipped without a success/failure flag
+    count: 19
+    episodes: null           # not listed in the discussion
+  truncated_annotations:     # 1 of 3 annotations kept; not detectable from the port alone
+    count: 32
+    episodes: null
