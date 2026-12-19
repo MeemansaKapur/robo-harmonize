@@ -1,5 +1,7 @@
 # robo-harmonize
 
+[![ci](https://github.com/MeemansaKapur/robo-harmonize/actions/workflows/ci.yml/badge.svg)](https://github.com/MeemansaKapur/robo-harmonize/actions/workflows/ci.yml)
+
 Public robot-learning datasets are messy in ways that silently break training: joint
 angles in degrees in one dataset and radians in another, quaternions stored `wxyz` here
 and `xyzw` there, end-effector deltas in the base frame vs. the tool frame, gripper
