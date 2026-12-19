@@ -1,0 +1,48 @@
+# Release v0: four datasets chosen to disagree on every convention that matters.
+# Revisions are commit SHAs, never `main`: Hub datasets get re-uploaded (v2.1 -> v3.0).
+name: release_v0
+datasets:
+  - dataset_id: pusht
+    repo_id: lerobot/pusht
+    revision: 7628202a2180972f291ba1bc6723834921e72c19
+    adapter: lerobot_v3
+    embodiment: pusht_planar
+    is_sim: true
+    episodes: all
+    success_source: next.success_any
+    language: optional        # single fixed task
+    license_card: mit
+    license_upstream: "MIT (diffusion_policy / gym-pusht)"
+  - dataset_id: aloha_transfer_cube
+    repo_id: lerobot/aloha_sim_transfer_cube_human
+    revision: 6a43d500f101255823a9d2b9dc244eeb01a2cd31
+    adapter: lerobot_v3
+    embodiment: aloha_vx300s_bimanual
+    is_sim: true
+    episodes: all
+    success_source: none      # no success field in this port
+    language: optional
+    license_card: mit
+    license_upstream: "MIT (tonyzhaozh/act)"
+  - dataset_id: droid_100
+    repo_id: lerobot/droid_100
+    revision: 87301a2d2e99340e2010c9ef0f1d8e780b08aaf9
+    adapter: lerobot_v3
+    embodiment: franka_droid
+    is_sim: false
+    episodes: all
+    success_source: none      # no explicit flag; final reward is judged by V-META-07, not trusted by the adapter
+    language: required        # DROID is a language-conditioned dataset
+    license_card: mit
+    license_upstream: "CC-BY-4.0 (DROID; see HF discussion lerobot/droid_100#4)"
+  - dataset_id: bridge_orig
+    repo_id: IPEC-COMMUNITY/bridge_orig_lerobot
+    revision: 0e9d76d07e9df3ea3eba257b2520d4913833fad2
+    adapter: lerobot_v2
+    embodiment: widowx_bridge
+    is_sim: false
+    episodes: {sample: 100, seed: 0}   # 53,192 episodes upstream; a seeded subset proves the design
+    success_source: none
+    language: required
+    license_card: apache-2.0
+    license_upstream: "CC-BY-4.0 (BridgeData V2; verify)"
