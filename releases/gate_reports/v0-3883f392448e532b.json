@@ -1,0 +1,82 @@
+{
+ "tag": "v0",
+ "snapshot_id": "3883f392448e532b",
+ "released": false,
+ "policy_sha256": "4ef716665f69ff9111136ae16d34e468fe96721a979612d6d86bee20c1fab592",
+ "checks": [
+  {
+   "check": "no unlisted files",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "no missing files",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "every file sha256 matches manifest",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "manifest content hash",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "row counts re-counted with DuckDB match manifest",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: admitted frame_index contiguous",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: admitted timestamps strictly increasing",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: admitted episodes have no gap > 1.5x median dt",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: no NaN/Inf in admitted state/action",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: episodes.n_frames equals frame rows",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: no admitted episode carries a failed ERROR verdict",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "SQL: every quarantined episode carries a failed ERROR verdict",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "metric parity: build (pandas) vs gate (SQL)",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "check": "release policy",
+   "ok": false,
+   "detail": [
+    "aloha_transfer_cube.lookahead_match_rate: 0.42 < min 0.9",
+    "droid_100.admit_rate: 0.46 < min 0.5",
+    "droid_100.lookahead_match_rate: 0.06522 < min 0.9"
+   ]
+  }
+ ]
+}
