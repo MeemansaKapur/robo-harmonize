@@ -55,14 +55,15 @@ def _exempt_channels(ep: EpisodeView) -> set[int]:
 
 
 @rule("V-SCHEMA-04", "schema", "WARN", "episode",
-      "No state channel is frozen: exactly constant for the whole episode, or for a long run "
-      "(dead sensor, stuck joint, logging freeze). Grippers and declared-static channels exempt.")
+      "No state channel is frozen: exactly constant for a run of at least max(min_run_s seconds, "
+      "min_run_fraction of the episode) (dead sensor, stuck joint, logging freeze). Grippers and "
+      "declared-static channels exempt.", version=2)
 def frozen_channel(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
     if ep.state is None or ep.n < 3:
         return None
-    min_run = int(cfg.get("min_run_frames", 10))
+    min_run = int(np.ceil(float(cfg.get("min_run_s", 1.0)) * ep.emb.control.expected_rate_hz))
     frac = float(cfg.get("min_run_fraction", 0.25))
-    need = max(min_run, int(np.ceil(frac * ep.n)))
+    need = max(min_run, int(np.ceil(frac * ep.n)), 3)
     labels = ep.emb.state_labels()
     exempt = _exempt_channels(ep)
     hits, worst = [], 0

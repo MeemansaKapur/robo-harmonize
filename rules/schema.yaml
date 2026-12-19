@@ -1,7 +1,8 @@
 family: schema
-version: 1
+version: 2
+# v2: frozen-run floor expressed in seconds (was 10 frames = 2 s at 5 Hz but 0.2 s at 50 Hz).
 rules:
   V-SCHEMA-01: {}
   V-SCHEMA-02: {}
   V-SCHEMA-03: {}
-  V-SCHEMA-04: {min_run_frames: 10, min_run_fraction: 0.25}
+  V-SCHEMA-04: {min_run_s: 1.0, min_run_fraction: 0.25}

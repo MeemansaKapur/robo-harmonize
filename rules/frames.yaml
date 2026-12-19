@@ -1,7 +1,9 @@
 family: frames
-version: 1
+version: 2
 # min_motion: a state channel must move at least this much (peak-to-peak, by unit) during an
 # episode before its action pair is evaluated: 0.1 rad ~ 6 deg, 2 cm, 10 px ~ 2 % of the PushT window.
+# v2 (tuned on the dev split only): max_nmae added to V-FRAME-01 (clean dev max 0.082);
+# V-FRAME-04 compares unexplained variance instead of a fixed correlation margin.
 rules:
   V-FRAME-01:
     min_std: 1.0e-6
@@ -9,9 +11,10 @@ rules:
     min_corr_warn: 0.5
     permutation_margin: 0.2
     permutation_min_corr: 0.5
+    max_nmae: 0.25
     min_motion: {rad: 0.1, m: 0.02, px: 10.0, normalized: 0.1}
   V-FRAME-03:
     k_max: 10
     min_std: 1.0e-6
     min_motion: {rad: 0.1, m: 0.02, px: 10.0, normalized: 0.1}
-  V-FRAME-04: {min_std: 1.0e-6, margin: 0.1, declared_fails_below: 0.3}
+  V-FRAME-04: {min_std: 1.0e-6, min_margin: 0.02, ratio: 2.0, declared_fails_below: 0.3}

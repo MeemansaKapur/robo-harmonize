@@ -1,7 +1,7 @@
 # Franka Emika Panda in the DROID setup. In the LeRobot port the state is an EE pose,
 # not joint angles, and the action is a normalised Cartesian velocity command.
 id: franka_droid
-version: 1
+version: 2
 display_name: "Franka Panda (DROID setup, real)"
 morphology: single_arm
 source_robot_types: [franka, panda]   # droid_100 info.json says "unknown"
@@ -81,7 +81,7 @@ action:
       source_range: [0.0, 1.0]
   action_state_relation:
     kind: delta
-    lookahead_steps: 1
+    lookahead_steps: 3   # v2: measured, see provenance
     lookahead_tolerance: 1
     pairs:
       - {action: 0, state: 0, kind: delta}
@@ -100,6 +100,7 @@ provenance:
     - https://frankaemika.github.io/docs/control_parameters.html
     - https://github.com/droid-dataset/droid (misc/transformations.py, robot_ik)
   notes: >
+    v2 (2026-12-19): lookahead_steps 1 -> 3. V-FRAME-03 on candidate snapshot 3883f392 measured k*=3 in 83/100 episodes (200 ms at 15 Hz): a velocity command shows up in the measured EE pose three control steps later.
     Joint angles are not present in the lerobot/droid_100 port, so joint-limit and FK
     checks do not apply. Gripper conventions differ between state (1 = closed) and
     action (1 = open); both are mapped to canonical 1 = open here and V-FRAME-01 checks

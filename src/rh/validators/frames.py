@@ -78,8 +78,10 @@ def _usable(ep: EpisodeView) -> bool:
       "must correlate positively (negative => sign flip) and no action channel may explain "
       "another pair's state better than its own (=> axis permutation). Weak but positive "
       "correlation is WARN. A pair is evaluable when its state channel moves at least "
-      "min_motion (by unit). Gripper pairs get the sign test only: contact saturation makes "
-      "their linear correlation weak by design.")
+      "min_motion (by unit). Absolute (non-gripper) pairs must also TRACK: mean |a_t - s_t+k| "
+      "/ range(s) <= max_nmae, since an absolute target equals the future state up to tracking "
+      "error (catches swapped axes that happen to co-move). Gripper pairs get the sign test "
+      "only: contact saturation makes their linear correlation weak by design.", version=2)
 def action_state_consistency(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
     if not _usable(ep):
         return None
@@ -89,11 +91,12 @@ def action_state_consistency(ep: EpisodeView, cfg: dict[str, Any]) -> Result | N
     err_below = float(cfg.get("min_corr_error", 0.0))
     warn_below = float(cfg.get("min_corr_warn", 0.5))
     margin = float(cfg.get("permutation_margin", 0.2))
+    max_nmae = float(cfg.get("max_nmae", 0.25))
     perm_min = float(cfg.get("permutation_min_corr", 0.5))
     a_labels, s_labels = ep.emb.action_labels(), ep.emb.state_labels()
     min_motion = dict(cfg.get("min_motion", {}))
     corrs = _pair_corrs(ep, k, min_std, min_motion)
-    per_pair, low, neg, perm = {}, [], [], []
+    per_pair, low, neg, perm, track = {}, [], [], [], []
     series = {i: _series(ep, p, k) for i, p in enumerate(rel.pairs)}
     for i, p in enumerate(rel.pairs):
         c = corrs[i]
@@ -108,6 +111,11 @@ def action_state_consistency(ep: EpisodeView, cfg: dict[str, Any]) -> Result | N
         if _gripper_pair(ep, p):
             continue
         x = series[i][0]
+        if p.kind == "absolute":
+            y = series[i][1]
+            nmae = float(np.mean(np.abs(x - y)) / max(np.ptp(ep.state[:, p.state]), 1e-12))
+            if nmae > max_nmae:
+                track.append({"pair": name, "nmae": nmae})
         for j, q in enumerate(rel.pairs):
             if j == i or q.kind != p.kind or _gripper_pair(ep, q) or corrs[j] is None:
                 continue
@@ -121,12 +129,15 @@ def action_state_consistency(ep: EpisodeView, cfg: dict[str, Any]) -> Result | N
     nongrip = [corrs[i] for i, p in enumerate(rel.pairs) if corrs[i] is not None and not _gripper_pair(ep, p)]
     r2 = float(np.mean([max(c, 0.0) ** 2 for c in nongrip])) if nongrip else None
     measured = {"k": k, "per_pair_corr": per_pair, "n_evaluable": len(evaluable), "r2": r2,
-                "negative": neg, "weak": low, "permutations": perm}
-    thr = {"min_corr_error": err_below, "min_corr_warn": warn_below, "permutation_margin": margin}
+                "negative": neg, "weak": low, "permutations": perm, "not_tracking": track}
+    thr = {"min_corr_error": err_below, "min_corr_warn": warn_below, "permutation_margin": margin,
+           "max_nmae": max_nmae}
     if not evaluable:
         return Result(True, measured, thr, "no pair moved enough to evaluate")
-    if neg or perm:
-        return Result(False, measured, thr, f"sign flip in {neg}" if neg else f"axis permutation {perm[0]}")
+    if neg or perm or track:
+        msg = (f"sign flip in {neg}" if neg else f"axis permutation {perm[0]}" if perm
+               else f"absolute targets do not track state: {track[0]}")
+        return Result(False, measured, thr, msg)
     if low:
         return Result(False, measured, thr, f"weak action-state relation for {low}", severity="WARN")
     return Result(True, measured, thr)
@@ -176,9 +187,11 @@ def lookahead(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
 
 @rule("V-FRAME-04", "frames", "ERROR", "episode",
       "Reference frame of EE delta/velocity actions: compare the translational action against "
-      "the measured EE displacement expressed in the base frame and in the EE frame. If the "
-      "frame the registry does NOT declare fits better by a margin, flag (ERROR when the "
-      "declared frame does not fit at all, WARN otherwise).")
+      "the measured EE displacement expressed in the base frame and in the EE frame. Flag when "
+      "the frame the registry does NOT declare fits better: higher correlation by min_margin "
+      "AND at least `ratio` x less unexplained variance (1 - r^2). ERROR when the declared "
+      "frame does not fit at all, WARN otherwise. Inconclusive when the EE stays close to the "
+      "base orientation (the two frames then coincide).", version=2)
 def reference_frame(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
     fr = ep.emb.frames
     if (fr.action_reference is None or not fr.action_position_channels or not fr.state_position_channels
@@ -187,7 +200,8 @@ def reference_frame(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
     assert ep.state is not None and ep.action is not None
     k = ep.emb.action.action_state_relation.lookahead_steps
     min_std = float(cfg.get("min_std", 1e-6))
-    margin = float(cfg.get("margin", 0.1))
+    margin = float(cfg.get("min_margin", 0.02))
+    ratio = float(cfg.get("ratio", 2.0))
     p = ep.state[:, fr.state_position_channels]
     d = np.diff(p, axis=0)  # d[i] = p[i+1] - p[i]
     t = np.arange(max(0, 1 - k), ep.n - k)
@@ -209,8 +223,12 @@ def reference_frame(ep: EpisodeView, cfg: dict[str, Any]) -> Result | None:
     declared, other = (cb, ce) if fr.action_reference == "base" else (ce, cb)
     other_name = "ee" if fr.action_reference == "base" else "base"
     measured = {"corr_base": cb, "corr_ee": ce, "declared": fr.action_reference}
-    thr = {"margin": margin}
-    if other > declared + margin:
+    thr = {"min_margin": margin, "ratio": ratio}
+
+    def unexplained(c: float) -> float:
+        return 1.0 - max(c, 0.0) ** 2
+
+    if other > declared + margin and unexplained(declared) > ratio * unexplained(other) + 1e-6:
         sev = "ERROR" if declared < float(cfg.get("declared_fails_below", 0.3)) else "WARN"
         return Result(False, measured, thr, f"actions fit the {other_name} frame better than declared "
                       f"{fr.action_reference} ({other:.2f} vs {declared:.2f})", severity=sev)  # type: ignore[arg-type]

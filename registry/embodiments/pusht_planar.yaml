@@ -1,6 +1,6 @@
 # PushT: a 2-D circular pusher in a planar sim. Not an arm — modelled honestly as planar.
 id: pusht_planar
-version: 1
+version: 2
 display_name: "PushT planar pusher (gym-pusht, simulated)"
 morphology: planar
 source_robot_types: []          # info.json says "unknown" (V-META-03 reports it)
@@ -42,7 +42,7 @@ action:
       limit_source: "gym-pusht action space Box(0, 512)"
   action_state_relation:
     kind: absolute_target
-    lookahead_steps: 1          # LeRobot convention: action at t produces state at t+1
+    lookahead_steps: 2   # v2: measured, see provenance
     lookahead_tolerance: 1
     pairs:
       - {action: 0, state: 0, kind: absolute}
@@ -56,5 +56,6 @@ provenance:
     - https://github.com/huggingface/gym-pusht
     - https://huggingface.co/datasets/lerobot/pusht
   notes: >
+    v2 (2026-12-19): lookahead_steps 1 -> 2. V-FRAME-03 on candidate snapshot 3883f392 measured k*=2 in 206/206 episodes (200 ms at 10 Hz): the PD-controlled agent reaches the mouse target two control steps later. v1 declared the generic LeRobot convention (k=1).
     Units are window pixels; converting to metres would invent a scale. The agent is a
     PD-controlled disc following the mouse target, so the state lags the action.
