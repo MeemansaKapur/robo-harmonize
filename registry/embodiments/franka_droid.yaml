@@ -1,0 +1,107 @@
+# Franka Emika Panda in the DROID setup. In the LeRobot port the state is an EE pose,
+# not joint angles, and the action is a normalised Cartesian velocity command.
+id: franka_droid
+version: 1
+display_name: "Franka Panda (DROID setup, real)"
+morphology: single_arm
+source_robot_types: [franka, panda]   # droid_100 info.json says "unknown"
+
+control:
+  expected_rate_hz: 15          # DROID control frequency (Khazatsky et al., 2024)
+  rate_tolerance_pct: 5
+
+frames:
+  base: {name: robot_base, convention: right_handed, up_axis: +z}
+  ee: {name: tool_flange}
+  action_reference: base
+  action_position_channels: [0, 1, 2]
+  state_position_channels: [0, 1, 2]
+
+state:
+  - name: ee_pos
+    kind: position
+    dims: 3
+    labels: [x, y, z]
+    unit: m
+    source_unit: m
+    reach_m: 0.855
+    reach_center: [0.0, 0.0, 0.333]
+    limit_source: "Franka Emika Panda datasheet: max reach 855 mm, measured from the shoulder (joint 2 axis, DH d1 = 0.333 m)"
+    velocity_limit: [1.7]
+    velocity_limit_source: "Franka FCI Cartesian limits: translational velocity 1.7 m/s"
+  - name: ee_euler
+    kind: orientation
+    dims: 3
+    labels: [roll, pitch, yaw]
+    unit: rad
+    source_unit: rad
+    rotation_repr: euler_xyz_extrinsic   # droid/misc/transformations.py: R.from_euler("xyz", ...)
+    velocity_limit: [2.5]
+    velocity_limit_source: "Franka FCI Cartesian limits: rotational velocity 2.5 rad/s"
+  - name: gripper
+    kind: gripper
+    dims: 1
+    labels: [gripper]
+    unit: normalized
+    source_unit: normalized
+    source_convention: "1=closed"        # DROID gripper_position: 0 open, 1 closed
+    source_range: [0.0, 1.0]
+    expected_initial: open
+
+action:
+  type: ee_velocity
+  reference_frame: base
+  is_delta: true
+  groups:
+    - name: ee_lin_vel_cmd
+      kind: velocity_command
+      dims: 3
+      labels: [vx, vy, vz]
+      unit: normalized
+      source_unit: normalized
+      limits_lower: [-1.0, -1.0, -1.0]
+      limits_upper: [1.0, 1.0, 1.0]
+      limit_source: "DROID cartesian_velocity action is clipped to [-1, 1]"
+    - name: ee_ang_vel_cmd
+      kind: velocity_command
+      dims: 3
+      labels: [wx, wy, wz]
+      unit: normalized
+      source_unit: normalized
+      limits_lower: [-1.0, -1.0, -1.0]
+      limits_upper: [1.0, 1.0, 1.0]
+      limit_source: "DROID cartesian_velocity action is clipped to [-1, 1]"
+    - name: gripper_cmd
+      kind: gripper
+      dims: 1
+      labels: [gripper_cmd]
+      unit: normalized
+      source_unit: normalized
+      source_convention: "1=open"          # inverted vs. state in the LeRobot/OXE port
+      source_range: [0.0, 1.0]
+  action_state_relation:
+    kind: delta
+    lookahead_steps: 1
+    lookahead_tolerance: 1
+    pairs:
+      - {action: 0, state: 0, kind: delta}
+      - {action: 1, state: 1, kind: delta}
+      - {action: 2, state: 2, kind: delta}
+      - {action: 6, state: 6, kind: absolute}
+
+cameras:
+  - {key: observation.images.exterior_image_1_left, role: third_person}
+  - {key: observation.images.exterior_image_2_left, role: third_person}
+  - {key: observation.images.wrist_image_left, role: wrist}
+
+provenance:
+  sources:
+    - https://droid-dataset.github.io/
+    - https://frankaemika.github.io/docs/control_parameters.html
+    - https://github.com/droid-dataset/droid (misc/transformations.py, robot_ik)
+  notes: >
+    Joint angles are not present in the lerobot/droid_100 port, so joint-limit and FK
+    checks do not apply. Gripper conventions differ between state (1 = closed) and
+    action (1 = open); both are mapped to canonical 1 = open here and V-FRAME-01 checks
+    that the mapping makes them agree. Angular velocity commands are not paired with
+    Euler differences (Euler rates are not angular velocities).

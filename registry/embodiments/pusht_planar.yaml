@@ -1,0 +1,60 @@
+# PushT: a 2-D circular pusher in a planar sim. Not an arm — modelled honestly as planar.
+id: pusht_planar
+version: 1
+display_name: "PushT planar pusher (gym-pusht, simulated)"
+morphology: planar
+source_robot_types: []          # info.json says "unknown" (V-META-03 reports it)
+
+control:
+  expected_rate_hz: 10          # gym-pusht control rate; info.json also claims 10
+  rate_tolerance_pct: 5
+
+frames:
+  base:
+    name: pusht_window
+    convention: unknown         # pixel coordinates of a 512x512 window; handedness not documented
+  ee: null
+
+state:
+  - name: agent_xy
+    kind: planar
+    dims: 2
+    labels: [agent_x, agent_y]
+    unit: px
+    source_unit: px
+    limits_lower: [0.0, 0.0]
+    limits_upper: [512.0, 512.0]
+    limit_source: "gym-pusht render window is 512x512 px (huggingface/gym-pusht pusht.py)"
+
+action:
+  type: planar_xy
+  reference_frame: base
+  is_delta: false
+  groups:
+    - name: target_xy
+      kind: planar
+      dims: 2
+      labels: [target_x, target_y]
+      unit: px
+      source_unit: px
+      limits_lower: [0.0, 0.0]
+      limits_upper: [512.0, 512.0]
+      limit_source: "gym-pusht action space Box(0, 512)"
+  action_state_relation:
+    kind: absolute_target
+    lookahead_steps: 1          # LeRobot convention: action at t produces state at t+1
+    lookahead_tolerance: 1
+    pairs:
+      - {action: 0, state: 0, kind: absolute}
+      - {action: 1, state: 1, kind: absolute}
+
+cameras:
+  - {key: observation.image, role: top}
+
+provenance:
+  sources:
+    - https://github.com/huggingface/gym-pusht
+    - https://huggingface.co/datasets/lerobot/pusht
+  notes: >
+    Units are window pixels; converting to metres would invent a scale. The agent is a
+    PD-controlled disc following the mouse target, so the state lags the action.

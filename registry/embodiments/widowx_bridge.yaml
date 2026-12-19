@@ -1,0 +1,104 @@
+# Trossen WidowX 250 6DOF in the BridgeData V2 setup (via the OXE/RLDS -> LeRobot port).
+id: widowx_bridge
+version: 1
+display_name: "WidowX 250 6DOF (BridgeData V2, real)"
+morphology: single_arm
+source_robot_types: [widowx]
+
+control:
+  expected_rate_hz: 5           # BridgeData V2 paper: 5 Hz control
+  rate_tolerance_pct: 5
+
+frames:
+  base: {name: robot_base, convention: right_handed, up_axis: +z}
+  ee: {name: gripper_link}
+  action_reference: base
+  action_position_channels: [0, 1, 2]
+  state_position_channels: [0, 1, 2]
+
+state:
+  - name: ee_pos
+    kind: position
+    dims: 3
+    labels: [x, y, z]
+    unit: m
+    source_unit: m
+    reach_m: 0.65
+    limit_source: "Trossen WidowX 250 6DOF spec: 650 mm reach. Centred on the base origin because the shoulder offset is not published in a form we could verify (looser low, tighter high)."
+    velocity_limit: [1.0]
+    velocity_limit_source: "engineering bound (no published EE speed); generous for a 5 Hz teleop arm"
+  - name: ee_euler
+    kind: orientation
+    dims: 3
+    labels: [roll, pitch, yaw]
+    unit: rad
+    source_unit: rad
+    rotation_repr: euler_xyz_extrinsic   # bridge_data_v2 / OXE: R.from_matrix(...).as_euler("xyz")
+    velocity_limit: [3.14159]
+    velocity_limit_source: "engineering bound (no published EE angular speed)"
+  - name: pad
+    kind: padding
+    dims: 1
+    labels: [pad]
+  - name: gripper
+    kind: gripper
+    dims: 1
+    labels: [gripper]
+    unit: normalized
+    source_unit: normalized
+    source_convention: "1=open"
+    source_range: [0.0, 1.0]
+    expected_initial: open
+
+action:
+  type: ee_delta
+  reference_frame: base
+  is_delta: true
+  groups:
+    - name: ee_delta_pos
+      kind: position
+      dims: 3
+      labels: [dx, dy, dz]
+      unit: m
+      source_unit: m
+    - name: ee_delta_euler
+      kind: orientation
+      dims: 3
+      labels: [droll, dpitch, dyaw]
+      unit: rad
+      source_unit: rad
+      rotation_repr: euler_xyz_extrinsic
+    - name: gripper_cmd
+      kind: gripper
+      dims: 1
+      labels: [gripper_cmd]
+      unit: normalized
+      source_unit: normalized
+      source_convention: "1=open"
+      source_range: [0.0, 1.0]
+  action_state_relation:
+    kind: delta
+    lookahead_steps: 1
+    lookahead_tolerance: 1
+    pairs:
+      - {action: 0, state: 0, kind: delta}
+      - {action: 1, state: 1, kind: delta}
+      - {action: 2, state: 2, kind: delta}
+      - {action: 3, state: 3, kind: delta_wrapped}
+      - {action: 4, state: 4, kind: delta_wrapped}
+      - {action: 5, state: 5, kind: delta_wrapped}
+      - {action: 6, state: 6, kind: absolute}
+
+cameras:
+  - {key: observation.images.image_0, role: third_person}
+  - {key: observation.images.image_1, role: third_person, required: false}
+  - {key: observation.images.image_2, role: third_person, required: false}
+  - {key: observation.images.image_3, role: wrist, required: false}
+
+provenance:
+  sources:
+    - https://rail-berkeley.github.io/bridgedata/
+    - https://huggingface.co/datasets/IPEC-COMMUNITY/bridge_orig_lerobot
+  notes: >
+    State is EE pose + a zero pad + gripper; the pad is dropped from canonical state.
+    Not every Bridge scene has four cameras, so only image_0 is required.

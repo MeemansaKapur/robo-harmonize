@@ -1,0 +1,103 @@
+# Bimanual ALOHA (two Interbotix ViperX 300 6DOF follower arms), MuJoCo simulation.
+id: aloha_vx300s_bimanual
+version: 1
+display_name: "ALOHA bimanual, 2x ViperX 300 6DOF (MuJoCo sim)"
+morphology: bimanual
+source_robot_types: [aloha]
+
+control:
+  expected_rate_hz: 50          # ACT / gym-aloha DT = 0.02 s
+  rate_tolerance_pct: 5
+
+frames:
+  base: {name: world, convention: right_handed, up_axis: +z}
+  ee: null
+
+# Joint limits: Interbotix vx300s URDF (interbotix_xsarm_descriptions), identical in the
+# ACT sim MJCF (vx300s_left.xml / vx300s_right.xml). Velocity limit: URDF velocity="pi".
+state:
+  - &arm_left
+    name: left_arm
+    kind: revolute
+    dims: 6
+    labels: [left_waist, left_shoulder, left_elbow, left_forearm_roll, left_wrist_angle, left_wrist_rotate]
+    unit: rad
+    source_unit: rad
+    limits_lower: [-3.14158, -1.85005, -1.76278, -3.14158, -1.86750, -3.14158]
+    limits_upper: [ 3.14158,  1.25664,  1.60570,  3.14158,  2.23402,  3.14158]
+    limit_source: "Interbotix vx300s URDF / ACT sim MJCF joint ranges"
+    velocity_limit: [3.14159]
+    velocity_limit_source: "Interbotix vx300s URDF velocity=pi rad/s"
+  - &grip_left
+    name: left_gripper
+    kind: gripper
+    dims: 1
+    labels: [left_gripper]
+    unit: normalized
+    source_unit: normalized
+    source_convention: "1=open"     # PUPPET_GRIPPER_POSITION_NORMALIZE_FN: 0 closed, 1 open
+    source_range: [0.0, 1.0]
+    expected_initial: closed        # sim reset pose has grippers at 0
+  - <<: *arm_left
+    name: right_arm
+    labels: [right_waist, right_shoulder, right_elbow, right_forearm_roll, right_wrist_angle, right_wrist_rotate]
+  - <<: *grip_left
+    name: right_gripper
+    labels: [right_gripper]
+
+action:
+  type: joint_position
+  is_delta: false
+  groups:
+    - <<: *arm_left
+      name: left_arm_target
+    - name: left_gripper_cmd
+      kind: gripper
+      dims: 1
+      labels: [left_gripper_cmd]
+      unit: normalized
+      source_unit: normalized
+      source_convention: "1=open"
+      source_range: [0.0, 1.0]
+    - <<: *arm_left
+      name: right_arm_target
+      labels: [right_waist, right_shoulder, right_elbow, right_forearm_roll, right_wrist_angle, right_wrist_rotate]
+    - name: right_gripper_cmd
+      kind: gripper
+      dims: 1
+      labels: [right_gripper_cmd]
+      unit: normalized
+      source_unit: normalized
+      source_convention: "1=open"
+      source_range: [0.0, 1.0]
+  action_state_relation:
+    kind: absolute_target
+    lookahead_steps: 1
+    lookahead_tolerance: 1
+    pairs:
+      - {action: 0, state: 0, kind: absolute}
+      - {action: 1, state: 1, kind: absolute}
+      - {action: 2, state: 2, kind: absolute}
+      - {action: 3, state: 3, kind: absolute}
+      - {action: 4, state: 4, kind: absolute}
+      - {action: 5, state: 5, kind: absolute}
+      - {action: 6, state: 6, kind: absolute}
+      - {action: 7, state: 7, kind: absolute}
+      - {action: 8, state: 8, kind: absolute}
+      - {action: 9, state: 9, kind: absolute}
+      - {action: 10, state: 10, kind: absolute}
+      - {action: 11, state: 11, kind: absolute}
+      - {action: 12, state: 12, kind: absolute}
+      - {action: 13, state: 13, kind: absolute}
+
+cameras:
+  - {key: observation.images.top, role: top}
+
+provenance:
+  sources:
+    - https://github.com/tonyzhaozh/act (sim_env.py, assets/vx300s_*.xml, constants.py)
+    - https://github.com/Interbotix/interbotix_ros_manipulators (vx300s URDF)
+  notes: >
+    Gripper action is the normalised leader-gripper command and gripper state is the
+    normalised follower finger position: related but not the same quantity, so their
+    pair is checked by correlation only.
